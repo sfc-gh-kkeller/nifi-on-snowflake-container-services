@@ -1,0 +1,47 @@
+# Not needed for repo
+not_needed/
+
+# Environment variables with sensitive data
+.env
+
+# SQL files generated during deployment
+deploy-service.sql
+monitor.sql
+
+# Docker volumes
+postgres-data/
+nifi-conf/
+nifi-logs/
+nifi-flowfile/
+nifi-database/
+nifi-content/
+nifi-provenance/
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+
+# Python
+__pycache__/
+*.pyc
+
+# Pixi
+.pixi/
+pixi.lock
+
+# Binary artifacts (except the patched JAR needed for Docker build)
+*.jar
+!nifi-web-servlet-shared-2.6.0.jar
+

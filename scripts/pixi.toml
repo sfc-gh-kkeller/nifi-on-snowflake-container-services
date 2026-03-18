@@ -1,0 +1,15 @@
+[workspace]
+name = "nifi-tools"
+version = "1.0.0"
+description = "NiFi debugging and testing tools for Snowflake Container Services"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = ">=3.11"
+snowflake-connector-python = ">=3.0"
+requests = ">=2.28"
+
+[tasks]
+token-server = "python /opt/nifi/scripts/token-refresh-server.py"
+snowflake-test = "python /opt/nifi/scripts/snowflake-test-server.py"

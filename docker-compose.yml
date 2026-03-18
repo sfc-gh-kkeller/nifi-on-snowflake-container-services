@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  # PostgreSQL database for testing
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres-cdc
+    environment:
+      POSTGRES_DB: testdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres-setup.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # NiFi for local testing
+  nifi:
+    build: .
+    container_name: nifi-cdc
+    environment:
+      # NiFi Configuration
+      NIFI_WEB_HTTP_PORT: 8080
+      NIFI_WEB_HTTPS_PORT: 8443
+      NIFI_CLUSTER_IS_NODE: "false"
+      SINGLE_USER_CREDENTIALS_USERNAME: admin
+      SINGLE_USER_CREDENTIALS_PASSWORD: adminpassword123
+      
+      # PostgreSQL CDC Configuration
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DATABASE: testdb
+      POSTGRES_USER: cdc_user
+      POSTGRES_PASSWORD: cdc_password
+      
+      # Snowflake Configuration (from .env)
+      SNOWFLAKE_URL: ${SNOWFLAKE_URL}
+      SNOWFLAKE_USER: ${SNOWFLAKE_USER}
+      SNOWFLAKE_PASSWORD: ${SNOWFLAKE_PASSWORD}
+      SNOWFLAKE_DATABASE: ${SNOWFLAKE_DATABASE}
+      SNOWFLAKE_SCHEMA: ${SNOWFLAKE_SCHEMA}
+      SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE}
+      SNOWFLAKE_ROLE: ${SNOWFLAKE_ROLE}
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    volumes:
+      - nifi-conf:/opt/nifi/nifi-current/conf
+      - nifi-logs:/opt/nifi/nifi-current/logs
+      - nifi-flowfile:/opt/nifi/nifi-current/flowfile_repository
+      - nifi-database:/opt/nifi/nifi-current/database_repository
+      - nifi-content:/opt/nifi/nifi-current/content_repository
+      - nifi-provenance:/opt/nifi/nifi-current/provenance_repository
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/nifi || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+volumes:
+  postgres-data:
+  nifi-conf:
+  nifi-logs:
+  nifi-flowfile:
+  nifi-database:
+  nifi-content:
+  nifi-provenance:
+
+networks:
+  default:
+    name: nifi-cdc-network
+
+
+

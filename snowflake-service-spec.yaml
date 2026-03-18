@@ -1,0 +1,96 @@
+spec:
+  containers:
+  - name: nifi-cdc
+    image: /nifi_database/nifi_schema/nifi_image_repo/nifi-cdc:latest
+    env:
+      # NiFi Configuration - HTTP only (Snowflake handles TLS at ingress)
+      NIFI_WEB_HTTP_PORT: "8080"
+      NIFI_WEB_HTTP_HOST: "0.0.0.0"
+      NIFI_CLUSTER_IS_NODE: "false"
+      NIFI_ELECTION_MAX_WAIT: "1 min"
+      # Proxy settings - Use wildcard to accept any Snowflake ingress hostname
+      NIFI_WEB_PROXY_HOST: "*"
+      NIFI_WEB_PROXY_CONTEXT_PATH: "/nifi,/nifi-api"
+      SINGLE_USER_CREDENTIALS_USERNAME: "admin"
+      SINGLE_USER_CREDENTIALS_PASSWORD: "changeme_admin_password"
+      NIFI_SENSITIVE_PROPS_KEY: "changeme_sensitive_props_key_12345"
+      # Disable automatic flow bootstrapping (manual configuration needed)
+      BOOTSTRAP_NIFI_FLOW: "false"
+      
+      # PostgreSQL CDC Configuration
+      # Using websocket tunnel to reach PostgreSQL on laptop for testing
+      POSTGRES_HOST: "websocket-multi-db-service.mssi.svc.spcs.internal"
+      POSTGRES_PORT: "5432"
+      POSTGRES_DATABASE: "test_db"
+      POSTGRES_USER: "kevin"
+      POSTGRES_PASSWORD: ""
+      CDC_TABLE: "public.users"
+      CDC_MAX_COLUMNS: "id"
+      
+      # Snowflake Configuration
+      # SNOWFLAKE_HOST and SNOWFLAKE_ACCOUNT are AUTO-SET by Snowflake Container Services
+      # DO NOT set them manually!
+      SNOWFLAKE_DATABASE: "CDC_DATABASE"
+      SNOWFLAKE_SCHEMA: "CDC_SCHEMA"
+      SNOWFLAKE_WAREHOUSE: "CDC_WAREHOUSE"
+      SNOWFLAKE_ROLE: "CDC_ROLE"
+    
+    volumeMounts:
+    - name: nifi-flowfile-repository
+      mountPath: /opt/nifi/nifi-current/flowfile_repository
+    - name: nifi-database-repository
+      mountPath: /opt/nifi/nifi-current/database_repository
+    - name: nifi-content-repository
+      mountPath: /opt/nifi/nifi-current/content_repository
+    - name: nifi-provenance-repository
+      mountPath: /opt/nifi/nifi-current/provenance_repository
+    
+    resources:
+      requests:
+        memory: "4Gi"
+        cpu: "2"
+      limits:
+        memory: "8Gi"
+        cpu: "4"
+    
+    readinessProbe:
+      path: /nifi
+      port: 8080
+
+  - name: nifi-proxy
+    image: /nifi_database/nifi_schema/nifi_image_repo/nifi-proxy:latest
+    env:
+      NIFI_BASE_URL: "http://nifi-cdc:8080/nifi-api"
+      PROXY_AUTH_TOKEN: "changeme_proxy_token"
+    resources:
+      requests:
+        memory: "512Mi"
+        cpu: "0.25"
+      limits:
+        memory: "1Gi"
+        cpu: "1"
+    readinessProbe:
+      path: /health
+      port: 9000
+
+  endpoints:
+  - name: nifi-ui
+    port: 8080
+    public: true
+    protocol: HTTP
+  - name: nifi-proxy
+    port: 9000
+    public: true
+    protocol: HTTP
+
+  volumes:
+  - name: nifi-flowfile-repository
+    source: local
+  - name: nifi-database-repository
+    source: local
+  - name: nifi-content-repository
+    source: local
+  - name: nifi-provenance-repository
+    source: local
+
+

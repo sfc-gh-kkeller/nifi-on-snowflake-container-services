@@ -1,0 +1,139 @@
+{
+  "flowContents": {
+    "identifier": "root",
+    "name": "NiFi Flow - PostgreSQL to Snowflake",
+    "comments": "Incremental query flow polling PostgreSQL and inserting records into Snowflake",
+    "controllerServices": [
+      {
+        "identifier": "postgres_dbcp",
+        "name": "Postgres Connection Pool",
+        "type": "org.apache.nifi.dbcp.DBCPConnectionPool",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-dbcp-service-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "Database Connection URL": "jdbc:postgresql://${postgres.host}:${postgres.port}/${postgres.database}",
+          "Database Driver Class Name": "org.postgresql.Driver",
+          "Database Driver Location(s)": "/opt/nifi/nifi-current/lib/jdbc/postgresql-42.7.4.jar",
+          "Database User": "${postgres.user}",
+          "Password": "${postgres.password}",
+          "Max Wait Time": "5 sec"
+        }
+      },
+      {
+        "identifier": "json_record_writer",
+        "name": "JSON Record Writer",
+        "type": "org.apache.nifi.json.JsonRecordSetWriter",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-record-serialization-services-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "Pretty Print JSON": "true"
+        }
+      },
+      {
+        "identifier": "json_tree_reader",
+        "name": "JSON Tree Reader",
+        "type": "org.apache.nifi.json.JsonTreeReader",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-record-serialization-services-nar",
+          "version": "2.6.0"
+        },
+        "properties": {}
+      },
+      {
+        "identifier": "snowflake_dbcp",
+        "name": "Snowflake Connection Pool",
+        "type": "org.apache.nifi.dbcp.DBCPConnectionPool",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-dbcp-service-nar",
+          "version": "2.6.0"
+        },
+        "properties": {
+          "Database Connection URL": "jdbc:snowflake://${snowflake.host}/?db=${snowflake.database}&schema=${snowflake.schema}&warehouse=${snowflake.warehouse}&role=${snowflake.role}",
+          "Database Driver Class Name": "net.snowflake.client.jdbc.SnowflakeDriver",
+          "Database Driver Location(s)": "/opt/nifi/nifi-current/lib/jdbc/snowflake-jdbc-3.19.1.jar",
+          "Database User": "${snowflake.user}",
+          "Password": "${snowflake.password}",
+          "Max Wait Time": "30 sec"
+        }
+      }
+    ],
+    "processors": [
+      {
+        "identifier": "query_table",
+        "name": "QueryDatabaseTableRecord",
+        "type": "org.apache.nifi.processors.standard.QueryDatabaseTableRecord",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.6.0"
+        },
+        "position": {
+          "x": 200,
+          "y": 150
+        },
+        "config": {
+          "properties": {
+            "Database Connection Pooling Service": "{{controllerService:postgres_dbcp}}",
+            "Record Writer": "{{controllerService:json_record_writer}}",
+            "Table Name": "${cdc.table}",
+            "Maximum-value Columns": "${cdc.max.columns}",
+            "Max Rows Per Flow File": "1000",
+            "Fetch Size": "1000",
+            "db-fetch-size": "500",
+            "Generate Splits": "false",
+            "Stateful Partitioning": "true"
+          },
+          "autoTerminatedRelationships": ["failure"]
+        }
+      },
+      {
+        "identifier": "put_snowflake_table",
+        "name": "PutDatabaseRecord (Snowflake)",
+        "type": "org.apache.nifi.processors.standard.PutDatabaseRecord",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.6.0"
+        },
+        "position": {
+          "x": 650,
+          "y": 150
+        },
+        "config": {
+          "properties": {
+            "Record Reader": "{{controllerService:json_tree_reader}}",
+            "Database Connection Pooling Service": "{{controllerService:snowflake_dbcp}}",
+            "Table Name": "${cdc.table}",
+            "Translate Field Names": "true",
+            "Unmatched Field Behavior": "Warn",
+            "Unmatched Column Behavior": "Ignore"
+          },
+          "autoTerminatedRelationships": ["failure"]
+        }
+      }
+    ],
+    "connections": [
+      {
+        "identifier": "conn-query-snowflake",
+        "name": "Records to Snowflake",
+        "source": {
+          "id": "query_table"
+        },
+        "destination": {
+          "id": "put_snowflake_table"
+        },
+        "selectedRelationships": ["success"]
+      }
+    ]
+  }
+}
+
+

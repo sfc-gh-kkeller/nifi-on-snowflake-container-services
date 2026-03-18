@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  NiFi Properties Configuration for CDC Setup
+  This file contains variable registry for NiFi processors
+-->
+<property-registry>
+    <!-- PostgreSQL Connection Properties -->
+    <property name="postgres.host" value="${POSTGRES_HOST}"/>
+    <property name="postgres.port" value="${POSTGRES_PORT}"/>
+    <property name="postgres.database" value="${POSTGRES_DATABASE}"/>
+    <property name="postgres.user" value="${POSTGRES_USER}"/>
+    <property name="postgres.password" value="${POSTGRES_PASSWORD}"/>
+    
+    <!-- Snowflake Connection Properties -->
+    <property name="snowflake.url" value="${SNOWFLAKE_URL}"/>
+    <property name="snowflake.user" value="${SNOWFLAKE_USER}"/>
+    <property name="snowflake.password" value="${SNOWFLAKE_PASSWORD}"/>
+    <property name="snowflake.database" value="${SNOWFLAKE_DATABASE}"/>
+    <property name="snowflake.schema" value="${SNOWFLAKE_SCHEMA}"/>
+    <property name="snowflake.warehouse" value="${SNOWFLAKE_WAREHOUSE}"/>
+    <property name="snowflake.role" value="${SNOWFLAKE_ROLE}"/>
+    
+    <!-- CDC Configuration -->
+    <property name="cdc.slot.name" value="${CDC_SLOT_NAME}"/>
+    <property name="cdc.publication.name" value="${CDC_PUBLICATION_NAME}"/>
+    <property name="cdc.plugin.name" value="${CDC_PLUGIN_NAME}"/>
+</property-registry>
+
+
+
